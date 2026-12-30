@@ -56,7 +56,7 @@ Two sketches are bundled; open them in the Arduino IDE via **File â†’ Examples â
 
 ### base.ino (basic usage)
 
-Minimal setup: `setup()` starts the serial port at 115200 bps, initializes the I2C bus with `Wire.begin()`, prints `device_id()` and `firmware_version()`, resets the module, waits 500 ms, and enables the radar with `SetRadarEnabled(true)`. `loop()` calls `GetDetectionInfo()` and `GetLightSensorValue()` every 100 ms and prints `detected`, `status`, `motion`, `presence`, `range_mm`, `range_confidence` and `light_sensor_value`. `MotionStatus()` and `PresenceStatus()` decode `detection.status` directly, without extra I2C reads. Source: [examples/mmr24g/base.ino](examples/mmr24g/base.ino).
+Minimal setup: `setup()` starts the serial port at 115200 bps, initializes the I2C bus with `Wire.begin()`, prints `device_id()` and `firmware_version()`, resets the module, waits 500 ms, and enables the radar with `SetRadarEnabled(true)`. `loop()` calls `GetDetectionInfo()` and `GetLightSensorValue()` every 100 ms and prints `detected`, `status`, `motion`, `presence`, `range_mm`, `range_confidence` and `light_sensor_value`. `MotionStatus()` and `PresenceStatus()` decode `detection.status` directly, without extra I2C reads. Source: [examples/base/base.ino](examples/base/base.ino).
 
 Expected serial output (115200 bps):
 
