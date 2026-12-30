@@ -71,7 +71,7 @@ Expected serial output (115200 bps):
 
 ### set_parameters.ino (configuring detection parameters)
 
-Builds on the basic setup by setting motion and presence sensitivity to `4` and both detection distance ranges to `0–500 cm`, then prints `start detecting...` and enters the same detection loop. Source: [examples/mmr24g/set\_parameters.ino](examples/mmr24g/set_parameters.ino).
+Builds on the basic setup by setting motion and presence sensitivity to `4` and both detection distance ranges to `0–500 cm`, then prints `start detecting...` and enters the same detection loop. Source: [examples/set_parameters/set_parameters.ino](examples/set_parameters/set_parameters.ino).
 
 Expected serial output (115200 bps; the `loop` format matches `base.ino`):
 

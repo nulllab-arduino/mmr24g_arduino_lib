@@ -56,7 +56,7 @@ MMR-24G 模块通过 I2C 与主机连接，典型接法如下（以 UNO 为例�
 
 ### base.ino（基础用法）
 
-最小用法：`setup()` 以 115200 bps 启动串口并通过 `Wire.begin()` 初始化 I2C，打印 `device_id()` 与 `firmware_version()`，复位并延时 500 ms 后调用 `SetRadarEnabled(true)` 开启雷达；`loop()` 每 100 ms 调用 `GetDetectionInfo()` 与 `GetLightSensorValue()`，打印 `detected`、`status`、`motion`、`presence`、`range_mm`、`range_confidence` 与 `light_sensor_value`。`MotionStatus()` 与 `PresenceStatus()` 直接解析 `detection.status`，不产生额外的 I2C 读取。源码见 [examples/mmr24g/base.ino](examples/mmr24g/base.ino)。
+最小用法：`setup()` 以 115200 bps 启动串口并通过 `Wire.begin()` 初始化 I2C，打印 `device_id()` 与 `firmware_version()`，复位并延时 500 ms 后调用 `SetRadarEnabled(true)` 开启雷达；`loop()` 每 100 ms 调用 `GetDetectionInfo()` 与 `GetLightSensorValue()`，打印 `detected`、`status`、`motion`、`presence`、`range_mm`、`range_confidence` 与 `light_sensor_value`。`MotionStatus()` 与 `PresenceStatus()` 直接解析 `detection.status`，不产生额外的 I2C 读取。源码见 [examples/base/base.ino](examples/base/base.ino)。
 
 预期串口输出（115200 bps）：
 
@@ -71,7 +71,7 @@ MMR-24G 模块通过 I2C 与主机连接，典型接法如下（以 UNO 为例�
 
 ### set_parameters.ino（配置检测参数）
 
-在基础用法上，将运动与存在灵敏度均设为 `4`，运动与存在检测距离范围均设为 `0~500 cm`，然后打印 `start detecting...` 并进入同样的检测循环。源码见 [examples/mmr24g/set\_parameters.ino](examples/mmr24g/set_parameters.ino)。
+在基础用法上，将运动与存在灵敏度均设为 `4`，运动与存在检测距离范围均设为 `0~500 cm`，然后打印 `start detecting...` 并进入同样的检测循环。源码见 [examples/set_parameters/set\_parameters.ino](examples/set_parameters/set_parameters.ino)。
 
 预期串口输出（115200 bps，`loop` 输出格式与 `base.ino` 相同）：
 
