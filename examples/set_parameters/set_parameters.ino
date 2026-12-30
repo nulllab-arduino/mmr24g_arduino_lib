@@ -33,24 +33,18 @@ void setup() {
   g_mmr24g.SetDesiredMotionMaxDistanceCm(kMotionDistanceCmMax);
   g_mmr24g.SetDesiredPresenceMinDistanceCm(kPresenceDistanceCmMin);
   g_mmr24g.SetDesiredPresenceMaxDistanceCm(kPresenceDistanceCmMax);
-  
-  delay(10000);
-  CLOGI("motion sensitivity: %u, min: %ucm, max: %ucm, presence sensitivity: %u, min: %ucm, max: %ucm",
-        static_cast<unsigned>(g_mmr24g.ActiveMotionSensitivity()), static_cast<unsigned>(g_mmr24g.ActiveMotionMinDistanceCm()),
-        static_cast<unsigned>(g_mmr24g.ActiveMotionMaxDistanceCm()),
-        static_cast<unsigned>(g_mmr24g.ActivePresenceSensitivity()),
-        static_cast<unsigned>(g_mmr24g.ActivePresenceMinDistanceCm()),
-        static_cast<unsigned>(g_mmr24g.ActivePresenceMaxDistanceCm()));
 
   CLOGI("start detecting...");
 }
 
 void loop() {
-  const auto data = g_mmr24g.PopDetectedInfo();
-  const uint16_t light = g_mmr24g.PopLightSensorValue();
-  CLOGI("detected=%u, status=0x%02x, range_mm=%u, range_confidence=%u, light_sensor_value=%u",
-        static_cast<unsigned>(data.detected), static_cast<unsigned>(data.status), static_cast<unsigned>(data.range_mm),
-        static_cast<unsigned>(data.range_confidence), static_cast<unsigned>(light));
+  const auto detection = g_mmr24g.GetDetectionInfo();
+  const uint16_t light = g_mmr24g.GetLightSensorValue();
+  CLOGI("detected=%u, status=0x%02x, motion=%u, presence=%u, range_mm=%u, range_confidence=%u, light_sensor_value=%u",
+        static_cast<unsigned>(detection.detected), static_cast<unsigned>(detection.status),
+        static_cast<unsigned>(g_mmr24g.MotionStatus(detection.status)),
+        static_cast<unsigned>(g_mmr24g.PresenceStatus(detection.status)), static_cast<unsigned>(detection.range_mm),
+        static_cast<unsigned>(detection.range_confidence), static_cast<unsigned>(light));
 
   delay(100);
 }

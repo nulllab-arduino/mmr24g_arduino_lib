@@ -4,19 +4,20 @@ English | [简体中文](README.zh-CN.md)
 
 ## Overview
 
-**Nulllab MMR-24G Arduino Lib** (`nulllab_mmr24g`) is an Arduino library for the **MMR-24G** 24 GHz mmWave radar module. The host accesses the module over I2C (default address `0x48`). The module exposes motion/presence status, target distance and confidence, and an on-board light sensor value through fixed registers; the driver also lets you configure sensitivity and detection range limits.
+**Nulllab MMR-24G Arduino Lib** (`nulllab_mmr24g`) is an Arduino library for the **MMR-24G** 24 GHz mmWave radar module. The host communicates with the module over I2C (default address `0x48`). The library provides device identification, radar control, sensitivity and detection-range configuration, detection results (motion/presence, target distance and confidence), and the on-board light sensor value.
 
 Key features:
 
 - Reads device ID, firmware version and module name;
 - Resets the module and enables/disables the radar;
 - Configures motion and presence sensitivity (0–49) and min/max detection distances (motion up to 1500 cm, presence up to 1000 cm);
-- Reads detection results (`detected`, `status` bit mask, `range_mm`, `range_confidence`) and the light sensor value (0–1023);
-- One-call `PopDetectedInfo()` and `PopLightSensorValue()` helpers that trigger a refresh before reading;
+- Triggers a detection refresh and returns the complete result as `DetectionInfo` (`detected`, `status`, `range_mm`, `range_confidence`);
+- Decodes motion/presence states from `status` into the three-state `Status` enum (`None`, `Motion`, `Presence`);
+- Triggers a light sensor sampling and reads the light value (0–1023);
 - Configurable I2C address;
-- Header-only C++ implementation with no dynamic memory allocation, built on cyf (cyfney-cpp).
+- Header-only C++ implementation , built on cyf (cyfney-cpp).
 
-**Startup delay:** Allow roughly **10 seconds** after power-on for the radar to settle before starting detection. The bundled example waits 10 seconds in `setup()`.
+**Startup timing:** After `Reset()`, allow a short settling delay (the examples wait 500 ms) before enabling the radar and applying configuration.
 
 ## Hardware Requirements
 
@@ -49,27 +50,38 @@ This library depends on [cyfney-cpp](https://github.com/cyfney/cyfney-cpp-arduin
 
 > If you use arduino-cli or PlatformIO, install both `cyfney-cpp` and `nulllab_mmr24g` before compiling.
 
-## Example
+## Examples
 
-The bundled example `examples/mmr24g/mmr24g.ino` initializes the radar, configures detection parameters and prints detection results every 100 ms — it is the best place to start. Open it in the Arduino IDE via **File → Examples → nulllab_mmr24g → mmr24g**, or browse the source directly: [examples/mmr24g/mmr24g.ino](examples/mmr24g/mmr24g.ino).
+Two sketches are bundled; open them in the Arduino IDE via **File → Examples → nulllab_mmr24g**.
 
-### How it works
+### base.ino (basic usage)
 
-- `setup()` starts the serial port at 115200 bps and initializes the I2C bus with `Wire.begin()`. The `Mmr24g` object is constructed with the global `Wire` instance and the default address `0x48`; it prints `device_id()` and `firmware_version()`, then enables the radar with `SetRadarEnabled(true)`;
-- `setup()` sets motion and presence sensitivity to `4` and both detection distance ranges to `0–500 cm`, reads back the active values, then waits 10 seconds before printing `start detecting...`;
-- `loop()` calls `PopDetectedInfo()` and `PopLightSensorValue()` every 100 ms and prints `detected`, `status`, `range_mm`, `range_confidence` and `light_sensor_value`.
+Minimal setup: `setup()` starts the serial port at 115200 bps, initializes the I2C bus with `Wire.begin()`, prints `device_id()` and `firmware_version()`, resets the module, waits 500 ms, and enables the radar with `SetRadarEnabled(true)`. `loop()` calls `GetDetectionInfo()` and `GetLightSensorValue()` every 100 ms and prints `detected`, `status`, `motion`, `presence`, `range_mm`, `range_confidence` and `light_sensor_value`. `MotionStatus()` and `PresenceStatus()` decode `detection.status` directly, without extra I2C reads. Source: [examples/mmr24g/base.ino](examples/mmr24g/base.ino).
 
-### Expected serial output (115200 bps)
+Expected serial output (115200 bps):
 
 ```text
-00.00.00.000 I mmr24g.ino:20 setup] MMR-24G demo
-00.00.00.001 I mmr24g.ino:21 setup] device id: 0x48
-00.00.00.002 I mmr24g.ino:24 setup] firmware version: 1.0.0
-00.00.00.010 I mmr24g.ino:34 setup] motion sensitivity: 4, min: 0cm, max: 500cm,
-presence sensitivity: 4, min: 0cm, max: 500cm
-00.00.10.011 I mmr24g.ino:42 setup] start detecting...
-00.00.10.115 I mmr24g.ino:48 loop] detected=1, status=0x14, range_mm=1250, range_confidence=18, light_sensor_value=312
-00.00.10.216 I mmr24g.ino:48 loop] detected=1, status=0x10, range_mm=1310, range_confidence=16, light_sensor_value=310
+00.00.00.000 I base.ino:13 setup] MMR-24G demo
+00.00.00.001 I base.ino:14 setup] device id: 0x48
+00.00.00.002 I base.ino:17 setup] firmware version: 1.0.0
+00.00.00.510 I base.ino:27 loop] detected=1, status=0x04, motion=1, presence=0, range_mm=1250, range_confidence=18, light_sensor_value=312
+00.00.00.611 I base.ino:27 loop] detected=1, status=0x10, motion=0, presence=2, range_mm=1310, range_confidence=16, light_sensor_value=310
+...
+```
+
+### set_parameters.ino (configuring detection parameters)
+
+Builds on the basic setup by setting motion and presence sensitivity to `4` and both detection distance ranges to `0–500 cm`, then prints `start detecting...` and enters the same detection loop. Source: [examples/mmr24g/set\_parameters.ino](examples/mmr24g/set_parameters.ino).
+
+Expected serial output (115200 bps; the `loop` format matches `base.ino`):
+
+```text
+00.00.00.000 I set_parameters.ino:20 setup] MMR-24G demo
+00.00.00.001 I set_parameters.ino:21 setup] device id: 0x48
+00.00.00.002 I set_parameters.ino:24 setup] firmware version: 1.0.0
+00.00.00.510 I set_parameters.ino:37 setup] start detecting...
+00.00.00.610 I set_parameters.ino:43 loop] detected=1, status=0x04, motion=1, presence=0, range_mm=1250, range_confidence=18, light_sensor_value=312
+00.00.00.711 I set_parameters.ino:43 loop] detected=1, status=0x10, motion=0, presence=2, range_mm=1310, range_confidence=16, light_sensor_value=310
 ...
 ```
 
@@ -85,51 +97,48 @@ The default address is `0x48`. If the module's address was changed, pass it to t
 nulllab::Mmr24g mmr24g(Wire, 0x49);  // custom I2C address
 ```
 
-### Measurement and configuration registers
+### Data types
 
-| Function                               | Register                 | Type / unit    | Notes                                    |
-| -------------------------------------- | ------------------------ | -------------- | ---------------------------------------- |
-| Device ID                              | `0x00`                   | `uint8_t`      | —                                        |
-| Major / Minor / Patch version          | `0x01` / `0x02` / `0x03` | `uint8_t`      | `firmware_version()`                     |
-| Name                                   | `0x04`                   | 8 bytes        | NUL-terminated string                    |
-| Reset                                  | `0x18`                   | write `1`      | `Reset()`                                |
-| Desired / Active radar enabled         | `0x19` / `0x1A`          | `uint8_t`      | `1` = enabled, `0` = disabled            |
-| Desired / Active motion sensitivity    | `0x1B` / `0x1C`          | `uint8_t`      | 0–49                                     |
-| Desired / Active presence sensitivity  | `0x1F` / `0x20`          | `uint8_t`      | 0–49                                     |
-| Desired / Active motion min distance   | `0x22` / `0x24`          | `uint16_t`, cm | up to 1500 cm                            |
-| Desired / Active motion max distance   | `0x26` / `0x28`          | `uint16_t`, cm | up to 1500 cm                            |
-| Desired / Active presence min distance | `0x32` / `0x34`          | `uint16_t`, cm | up to 1000 cm                            |
-| Desired / Active presence max distance | `0x36` / `0x38`          | `uint16_t`, cm | up to 1000 cm                            |
-| Refresh detection info                 | `0x3A`                   | write `1`      | Triggers a new detection                 |
-| Detected                               | `0x3C`                   | `uint8_t`      | `0` or `1`                               |
-| Status                                 | `0x3D`                   | `uint8_t`      | Bit mask: `0x04` motion, `0x10` presence |
-| Range                                  | `0x3E`                   | `uint16_t`, mm | Little-endian                            |
-| Range confidence                       | `0x44`                   | `uint8_t`      | `>= 12` considered reliable              |
-| Refresh light sensor value             | `0x46`                   | write `1`      | Triggers a new light reading             |
-| Light sensor value                     | `0x48`                   | `uint16_t`     | 0–1023                                   |
+| Type            | Description                                                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DetectionInfo` | Result of `GetDetectionInfo()`: `bool detected`, `uint8_t status`, `uint16_t range_mm` (mm), `uint8_t range_confidence`                           |
+| `Status`        | Detection state enum: `None` (0), `Motion` (1), `Presence` (2). `MotionStatus()` and `PresenceStatus()` report motion and presence independently. |
 
-`PopDetectedInfo()` writes `1` to `0x3A`, reads 4 consecutive bytes starting at `0x3C` (`detected`, `status`, `range_mm` low byte, `range_mm` high byte), and then reads `range_confidence` from `0x44`. `PopLightSensorValue()` writes `1` to `0x46` and then reads `0x48`. When using `range_mm`, check `range_confidence >= Mmr24g::kReliableRangeConfidence` (12).
+When using `range_mm`, check `range_confidence >= Mmr24g::kReliableRangeConfidence` (12); discard low-confidence distance readings.
 
 ### API
 
-| Method                                                                        | Description                                                  |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `Mmr24g(TwoWire& wire, uint8_t address = 0x48)`                               | Constructor; takes the I2C instance and the device address   |
-| `device_id()`                                                                 | Read the device ID                                           |
-| `firmware_version()`                                                          | Read the 3-byte firmware version as `cyf::Array<uint8_t, 3>` |
-| `Name()`                                                                      | Read the module name as `String` (up to 8 bytes)             |
-| `Reset()`                                                                     | Reset the module                                             |
-| `SetRadarEnabled(bool)` / `ActiveRadarEnabled()`                              | Enable/disable the radar and read back its active state      |
-| `SetDesiredMotionSensitivity(uint8_t)` / `ActiveMotionSensitivity()`          | Set/read the motion sensitivity (0–49)                       |
-| `SetDesiredPresenceSensitivity(uint8_t)` / `ActivePresenceSensitivity()`      | Set/read the presence sensitivity (0–49)                     |
-| `SetDesiredMotionMinDistanceCm(uint16_t)` / `ActiveMotionMinDistanceCm()`     | Set/read the motion minimum distance in cm                   |
-| `SetDesiredMotionMaxDistanceCm(uint16_t)` / `ActiveMotionMaxDistanceCm()`     | Set/read the motion maximum distance in cm                   |
-| `SetDesiredPresenceMinDistanceCm(uint16_t)` / `ActivePresenceMinDistanceCm()` | Set/read the presence minimum distance in cm                 |
-| `SetDesiredPresenceMaxDistanceCm(uint16_t)` / `ActivePresenceMaxDistanceCm()` | Set/read the presence maximum distance in cm                 |
-| `RefreshDetectionInfo()`                                                      | Trigger a detection refresh                                  |
-| `Detected()` / `Status()` / `RangeMm()` / `RangeConfidence()`                 | Read individual detection fields                             |
-| `PopDetectedInfo()`                                                           | Refresh and return the complete `DetectionInfo`              |
-| `RefreshLightSensorValue()` / `LightSensorValue()` / `PopLightSensorValue()`  | Refresh and/or read the light sensor value                   |
+| Method | Description |
+| ------ | ----------- |
+| `Mmr24g(TwoWire& wire, uint8_t i2c_address = kDefaultI2cAddress)` | Constructor; takes the I2C instance and the device address |
+| `device_id()` | Read the device ID |
+| `firmware_version()` | Read the 3-byte firmware version as `cyf::Array<uint8_t, 3>` |
+| `name()` | Read the module name as `String` (up to `kNameSize` bytes) |
+| `Reset()` | Reset the module; reconfigure parameters afterwards |
+| `SetRadarEnabled(bool enabled)` | Enable or disable the radar |
+| `SetDesiredMotionSensitivity(uint8_t sensitivity)` | Set motion sensitivity (0–49) |
+| `SetDesiredPresenceSensitivity(uint8_t sensitivity)` | Set presence sensitivity (0–49) |
+| `SetDesiredMotionMinDistanceCm(uint16_t cm)` | Set minimum motion detection distance in cm (up to 1500) |
+| `SetDesiredMotionMaxDistanceCm(uint16_t cm)` | Set maximum motion detection distance in cm (up to 1500) |
+| `SetDesiredPresenceMinDistanceCm(uint16_t cm)` | Set minimum presence detection distance in cm (up to 1000) |
+| `SetDesiredPresenceMaxDistanceCm(uint16_t cm)` | Set maximum presence detection distance in cm (up to 1000) |
+| `GetDetectionInfo()` | Trigger a detection refresh and return the complete `DetectionInfo` |
+| `MotionStatus(uint8_t status)` | Decode the motion state from `DetectionInfo::status` |
+| `PresenceStatus(uint8_t status)` | Decode the presence state from `DetectionInfo::status` |
+| `GetLightSensorValue()` | Trigger a light sampling and return the light sensor value (0–1023) |
+
+### Constants
+
+| Constant | Value | Meaning |
+| -------- | ----- | ------- |
+| `kDefaultI2cAddress` | `0x48` | Default I2C device address |
+| `kNameSize` | `8` | Maximum module name length in bytes |
+| `kMotionSensitivityMax` | `49` | Maximum motion sensitivity |
+| `kPresenceSensitivityMax` | `49` | Maximum presence sensitivity |
+| `kMotionDistanceCmMax` | `1500` | Maximum motion detection distance in cm |
+| `kPresenceDistanceCmMax` | `1000` | Maximum presence detection distance in cm |
+| `kReliableRangeConfidence` | `12` | Minimum confidence for reliable distance readings |
+| `kLightSensorValueMax` | `1023` | Maximum light sensor value |
 
 **Implementation details:** For implementation details and the complete API reference, see the header file: [src/nulllab_mmr24g.h](src/nulllab_mmr24g.h).
 
@@ -141,7 +150,7 @@ Check VCC/GND/SDA/SCL wiring and the module's supply voltage, confirm the host b
 
 **Q: `detected` stays `0` all the time?**
 
-Confirm `SetRadarEnabled(true)` was called, wait about 10 seconds after power-on for the radar to settle, and check that sensitivity and min/max distance limits are appropriate for the target's distance (0–500 cm in the example).
+Confirm `SetRadarEnabled(true)` was called, allow the radar to settle after `Reset()` and enable, and check that sensitivity and min/max distance limits are appropriate for the target's distance (0–500 cm in `set_parameters.ino`).
 
 **Q: `range_mm` looks unstable?**
 
@@ -153,7 +162,7 @@ The underlying cyf I2C helper treats a failed transmission or a short read as fa
 
 **Q: Nothing at all on the serial monitor?**
 
-The example uses a 115200 bps baud rate — make sure the serial monitor matches.
+The examples use a 115200 bps baud rate — make sure the serial monitor matches.
 
 ## License
 
